@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Property Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Left Side - Filters -->
+            <div class="col-md-4 filter-section">
+                <h4 class="mb-4">Property Filters</h4>
+                
+                <!-- Price Filter -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Price Range</label>
+                    <div class="row mb-2">
+                        <div class="col">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">$</span>
+                                <input type="text" class="form-control" id="minPriceInput" placeholder="Min" value="0">
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">$</span>
+                                <input type="text" class="form-control" id="maxPriceInput" placeholder="Max" value="2,000,000">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="price-slider-container">
+                        <input type="range" class="form-range" id="minPriceSlider" min="0" max="2000000" step="50000" value="0">
+                        <input type="range" class="form-range" id="maxPriceSlider" min="0" max="2000000" step="50000" value="2000000">
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <small id="minPriceValue">$0</small>
+                        <small id="maxPriceValue">$2,000,000</small>
+                    </div>
+                </div>
+
+                <!-- Property Type Filter -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Property Type</label>
+                    <select class="form-select" id="typeFilter">
+                        <option value="all">All Types</option>
+                        <option value="House">House</option>
+                        <option value="Unit">Unit</option>
+                    </select>
+                </div>
+
+                 <!-- Bedrooms Filter -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Bedrooms</label>
+                    <div class="btn-group w-100" role="group">
+                        <input type="radio" class="btn-check" name="bedroomsFilter" id="bedroomsAll" value="all" autocomplete="off" checked>
+                        <label class="btn btn-outline-primary" for="bedroomsAll">All</label>
+                        
+                        <input type="radio" class="btn-check" name="bedroomsFilter" id="bedrooms1" value="1" autocomplete="off">
+                        <label class="btn btn-outline-primary" for="bedrooms1">1+</label>
+                        
+                        <input type="radio" class="btn-check" name="bedroomsFilter" id="bedrooms2" value="2" autocomplete="off">
+                        <label class="btn btn-outline-primary" for="bedrooms2">2+</label>
+                        
+                        <input type="radio" class="btn-check" name="bedroomsFilter" id="bedrooms3" value="3" autocomplete="off">
+                        <label class="btn btn-outline-primary" for="bedrooms3">3+</label>
+                        
+                        <input type="radio" class="btn-check" name="bedroomsFilter" id="bedrooms4" value="4" autocomplete="off">
+                        <label class="btn btn-outline-primary" for="bedrooms4">4+</label>
+                    </div>
+                </div>
+
+                <!-- Bathrooms Filter -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Bathrooms</label>
+                    <div class="btn-group w-100" role="group">
+                        <input type="radio" class="btn-check" name="bathroomsFilter" id="bathroomsAll" value="all" autocomplete="off" checked>
+                        <label class="btn btn-outline-primary" for="bathroomsAll">All</label>
+                        
+                        <input type="radio" class="btn-check" name="bathroomsFilter" id="bathrooms1" value="1" autocomplete="off">
+                        <label class="btn btn-outline-primary" for="bathrooms1">1+</label>
+                        
+                        <input type="radio" class="btn-check" name="bathroomsFilter" id="bathrooms2" value="2" autocomplete="off">
+                        <label class="btn btn-outline-primary" for="bathrooms2">2+</label>
+                        
+                        <input type="radio" class="btn-check" name="bathroomsFilter" id="bathrooms3" value="3" autocomplete="off">
+                        <label class="btn btn-outline-primary" for="bathrooms3">3+</label>
+                    </div>
+                </div>
+
+                <!-- Garage Spaces Filter -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Garage Spaces</label>
+                    <div class="btn-group w-100" role="group">
+                        <input type="radio" class="btn-check" name="garageFilter" id="garageAll" value="all" autocomplete="off" checked>
+                        <label class="btn btn-outline-primary" for="garageAll">All</label>
+                        
+                        <input type="radio" class="btn-check" name="garageFilter" id="garage1" value="1" autocomplete="off">
+                        <label class="btn btn-outline-primary" for="garage1">1+</label>
+                        
+                        <input type="radio" class="btn-check" name="garageFilter" id="garage2" value="2" autocomplete="off">
+                        <label class="btn btn-outline-primary" for="garage2">2+</label>
+                        
+                        <input type="radio" class="btn-check" name="garageFilter" id="garage3" value="3" autocomplete="off">
+                        <label class="btn btn-outline-primary" for="garage3">3+</label>
+                    </div>
+                </div>
+
+                <!-- Apply Filters Button -->
+                <button class="btn btn-primary w-100" onclick="applyFilters()">Apply Filters</button>
+                <button class="btn btn-outline-secondary w-100 mt-2" onclick="resetFilters()">Reset Filters</button>
+            </div>
+            
+            <!-- Right Side - Content -->
+            <div class="col-md-8">
+                <div class="d-flex justify-content-between align-items-center mb-4 mt-3">
+                    <h4 id="resultCount">Loading...</h4>
+                    <div class="view-buttons btn-group">
+                        <button class="btn btn-outline-primary active" onclick="toggleView('list')">List View</button>
+                        <button class="btn btn-outline-secondary" onclick="toggleView('map')">Map View</button>
+                    </div>
+                </div>
+                
+                <!-- Property Listings -->
+                <div id="propertyList">
+                    <!-- JavaScript will populate this -->
+                </div>
+                
+                <!-- Map Placeholder -->
+                <!-- Map View -->
+                <div id="propertyMap" style="display: none; height: 80vh;">
+                    <div id="map" style="height: 100%; width: 100%; border-radius: 8px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Store properties data from Flask
+        const properties = {{ properties | tojson }};
+        
+        // Map variables
+        let map = null;
+        let markers = [];
+        
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            renderProperties(properties);
+            updateResultCount(properties.length);
+            updatePriceDisplays();
+            
+            // Pre-initialize map (hidden)
+            initMap();
+        });
+
+        // Render properties to the page
+        function renderProperties(propertiesToRender) {
+            const container = document.getElementById('propertyList');
+            container.innerHTML = '';
+            
+            propertiesToRender.forEach(property => {
+                const card = document.createElement('div');
+                card.className = 'card property-card';
+                card.innerHTML = `
+                    <div class="card-body">
+                        <h5 class="card-title">${property.address.street}</h5>
+                        <p class="card-text text-muted">${property.address.sal}, ${property.address.state}</p>
+                        <p class="card-text fw-bold text-primary">$${property.price.toLocaleString()}</p>
+                        <p class="card-text">
+                            <span class="badge bg-secondary">${property.property_type}</span>
+                            ${property.attributes.bedrooms ? `<span class="badge bg-info">Bed: ${property.attributes.bedrooms}</span>` : ''}
+                            ${property.attributes.bathrooms ? `<span class="badge bg-info">Bath: ${property.attributes.bathrooms}</span>` : ''}
+                            ${property.attributes.garage_spaces ? `<span class="badge bg-warning">Garage: ${property.attributes.garage_spaces}</span>` : ''}
+                        </p>
+                        <p class="card-text small">${property.attributes.description ? property.attributes.description.substring(0, 200) + '...' : 'No description available'}</p>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // Update result count
+        function updateResultCount(count) {
+            document.getElementById('resultCount').textContent = `${count} Properties Found`;
+        }
+
+        // View Toggle
+        function toggleView(viewType) {
+            const listView = document.getElementById('propertyList');
+            const mapView = document.getElementById('propertyMap');
+            const listBtn = document.querySelector('.view-buttons .btn:first-child');
+            const mapBtn = document.querySelector('.view-buttons .btn:last-child');
+
+            if (viewType === 'list') {
+                listView.style.display = 'block';
+                mapView.style.display = 'none';
+                listBtn.classList.add('active');
+                mapBtn.classList.remove('active');
+            } else {
+                listView.style.display = 'none';
+                mapView.style.display = 'block';
+                listBtn.classList.remove('active');
+                mapBtn.classList.add('active');
+                
+                // Refresh map when switching to map view
+                setTimeout(() => {
+                    if (map) {
+                        map.invalidateSize();
+                        updateMapMarkers(properties);
+                    }
+                }, 100);
+            }
+        }
+
+        // Initialize map
+        function initMap() {
+            if (properties.length === 0) return;
+            
+            // Use first property as center, or default to Sydney
+            const centerLat = properties[0]?.coordinates?.latitude || -33.8688;
+            const centerLng = properties[0]?.coordinates?.longitude || 151.2093;
+            
+            map = L.map('map').setView([centerLat, centerLng], 13);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+            
+            updateMapMarkers(properties);
+        }
+
+        // Update map markers
+        function updateMapMarkers(propertiesToShow) {
+            // Clear existing markers
+            markers.forEach(marker => map.removeLayer(marker));
+            markers = [];
+            
+            // Add new markers
+            propertiesToShow.forEach(property => {
+                if (property.coordinates?.latitude && property.coordinates?.longitude) {
+                    const marker = L.marker([property.coordinates.latitude, property.coordinates.longitude])
+                        .addTo(map)
+                        .bindPopup(`
+                            <strong>${property.address.street}</strong><br>
+                            ${property.address.sal}, ${property.address.state}<br>
+                            $${property.price.toLocaleString()}<br>
+                            ${property.property_type}
+                        `);
+                    markers.push(marker);
+                }
+            });
+            
+            // Adjust map view if markers exist
+            if (markers.length > 0) {
+                const group = new L.featureGroup(markers);
+                map.fitBounds(group.getBounds().pad(0.1));
+            }
+        }
+
+        // Format number with commas
+        function formatCurrency(number) {
+            return new Intl.NumberFormat().format(number);
+        }
+
+        // Parse formatted currency back to number
+        function parseCurrency(formatted) {
+            return parseInt(formatted.replace(/,/g, '')) || 0;
+        }
+
+        // Update price displays
+        function updatePriceDisplays() {
+            const minPrice = parseInt(document.getElementById('minPriceSlider').value);
+            const maxPrice = parseInt(document.getElementById('maxPriceSlider').value);
+            
+            const minFormatted = formatCurrency(minPrice);
+            const maxFormatted = formatCurrency(maxPrice);
+            
+            document.getElementById('minPriceValue').textContent = '$' + minFormatted;
+            document.getElementById('maxPriceValue').textContent = '$' + maxFormatted;
+            document.getElementById('minPriceInput').value = minFormatted;
+            document.getElementById('maxPriceInput').value = maxFormatted;
+        }
+
+        // Price slider functionality
+        document.getElementById('minPriceSlider').addEventListener('input', function() {
+            const minPrice = parseInt(this.value);
+            const maxPrice = parseInt(document.getElementById('maxPriceSlider').value);
+            
+            if (minPrice > maxPrice) {
+                this.value = maxPrice;
+                updatePriceDisplays();
+                return;
+            }
+            
+            updatePriceDisplays();
+        });
+
+        document.getElementById('maxPriceSlider').addEventListener('input', function() {
+            const maxPrice = parseInt(this.value);
+            const minPrice = parseInt(document.getElementById('minPriceSlider').value);
+            
+            if (maxPrice < minPrice) {
+                this.value = minPrice;
+                updatePriceDisplays();
+                return;
+            }
+            
+            updatePriceDisplays();
+        });
+
+        // Input field functionality with formatting
+        document.getElementById('minPriceInput').addEventListener('blur', function() {
+            const minPrice = parseCurrency(this.value);
+            const maxPrice = parseInt(document.getElementById('maxPriceSlider').value);
+            
+            // Validate range
+            const validatedMinPrice = Math.min(Math.max(minPrice, 0), 2000000);
+            
+            if (validatedMinPrice > maxPrice) {
+                this.value = formatCurrency(maxPrice);
+                document.getElementById('minPriceSlider').value = maxPrice;
+            } else {
+                document.getElementById('minPriceSlider').value = validatedMinPrice;
+            }
+            
+            updatePriceDisplays();
+        });
+
+        document.getElementById('maxPriceInput').addEventListener('blur', function() {
+            const maxPrice = parseCurrency(this.value);
+            const minPrice = parseInt(document.getElementById('minPriceSlider').value);
+            
+            // Validate range
+            const validatedMaxPrice = Math.min(Math.max(maxPrice, 0), 2000000);
+            
+            if (validatedMaxPrice < minPrice) {
+                this.value = formatCurrency(minPrice);
+                document.getElementById('maxPriceSlider').value = minPrice;
+            } else {
+                document.getElementById('maxPriceSlider').value = validatedMaxPrice;
+            }
+            
+            updatePriceDisplays();
+        });
+
+        // Allow only numbers and commas in input
+        document.getElementById('minPriceInput').addEventListener('input', function() {
+            this.value = this.value.replace(/[^0-9,]/g, '');
+        });
+
+        document.getElementById('maxPriceInput').addEventListener('input', function() {
+            this.value = this.value.replace(/[^0-9,]/g, '');
+        });
+
+        // Filter Function
+        function applyFilters() {
+            const minPrice = parseInt(document.getElementById('minPriceSlider').value);
+            const maxPrice = parseInt(document.getElementById('maxPriceSlider').value);
+            const propertyType = document.getElementById('typeFilter').value;
+            
+            // Get selected bedroom filter
+            const bedroomsFilter = document.querySelector('input[name="bedroomsFilter"]:checked').value;
+            const bathroomsFilter = document.querySelector('input[name="bathroomsFilter"]:checked').value;
+            const garageFilter = document.querySelector('input[name="garageFilter"]:checked').value;
+            
+            const filteredProperties = properties.filter(property => {
+                const priceMatch = property.price >= minPrice && property.price <= maxPrice;
+                const typeMatch = propertyType === 'all' || property.property_type === propertyType;
+                
+                // Bedroom filter (minimum number of bedrooms)
+                const bedrooms = property.attributes.bedrooms || 0;
+                const bedroomsMatch = bedroomsFilter === 'all' || bedrooms >= parseInt(bedroomsFilter);
+                
+                // Bathroom filter (minimum number of bathrooms)
+                const bathrooms = property.attributes.bathrooms || 0;
+                const bathroomsMatch = bathroomsFilter === 'all' || bathrooms >= parseInt(bathroomsFilter);
+                
+                // Garage filter (minimum number of garage spaces)
+                const garageSpaces = property.attributes.garage_spaces || 0;
+                const garageMatch = garageFilter === 'all' || garageSpaces >= parseInt(garageFilter);
+                
+                return priceMatch && typeMatch && bedroomsMatch && bathroomsMatch && garageMatch;
+            });
+
+            renderProperties(filteredProperties);
+            updateResultCount(filteredProperties.length);
+            
+            // Update map markers if map is active
+            if (map) {
+                updateMapMarkers(filteredProperties);
+            }
+        }
+
+        // Reset Filters
+        function resetFilters() {
+            document.getElementById('minPriceSlider').value = 0;
+            document.getElementById('maxPriceSlider').value = 2000000;
+            document.getElementById('typeFilter').value = 'all';
+            
+            // Reset radio buttons
+            document.getElementById('bedroomsAll').checked = true;
+            document.getElementById('bathroomsAll').checked = true;
+            document.getElementById('garageAll').checked = true;
+            
+            updatePriceDisplays();
+            applyFilters();
+        }
+    </script>
+    <!-- Add Leaflet JS at the bottom of body -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</body>
+</html>
